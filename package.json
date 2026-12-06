@@ -1,0 +1,37 @@
+{
+  "name": "dev.nyades.screencast-keys",
+  "displayName": "Screencast Keys",
+  "version": "0.1.1",
+  "unity": "2022.3",
+  "description": "Show keyboard shortcuts, mouse clicks, and scroll wheel input in the Unity Editor while recording or presenting. Supports Windows, macOS, Linux, and JIS keyboards.",
+  "author": {
+    "name": "Nyades",
+    "email": "vpm-support@nyades.dev",
+    "url": "https://nyades.dev"
+  },
+  "documentationUrl": "https://github.com/N1ades/Screencast-Keys#readme",
+  "changelogUrl": "https://github.com/N1ades/Screencast-Keys/releases",
+  "bugs": {
+    "url": "https://github.com/N1ades/Screencast-Keys/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/N1ades/Screencast-Keys.git"
+  },
+  "license": "Apache-2.0",
+  "licensesUrl": "https://github.com/N1ades/Screencast-Keys/blob/main/Assets/Nyades/Screencast%20Keys/Editor/Material%20Symbols/NOTICE.txt",
+  "keywords": [
+    "unity",
+    "editor",
+    "screencast",
+    "keys",
+    "overlay",
+    "vrchat",
+    "recording",
+    "tutorial"
+  ],
+  "vpmDependencies": {},
+  "legacyFolders": {
+    "Assets/Nyades/Screencast Keys": "2af5c126ac2dcd943bcd1b936a717445"
+  }
+}
