@@ -29,6 +29,7 @@ namespace Nyades.ScreencastKeys
 
         private static readonly List<(GUIContent Label, MouseGlyph Glyph, double Expires, bool RightMousePrefix, int Count)> History = new();
         private static readonly HashSet<KeyCode> Held = new();
+        private static readonly HashSet<KeyCode> HeldCommandKeys = new();
         private static readonly string Preference = "Nyades.ScreencastKeys.Enabled." + Application.dataPath;
         private static readonly Type GameViewType = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");
         private static bool enabled;
@@ -142,6 +143,7 @@ namespace Nyades.ScreencastKeys
                 return;
 
             Held.Clear();
+            HeldCommandKeys.Clear();
             rightMouseHeld = false;
             if (History.Count == 0)
                 return;
@@ -156,10 +158,16 @@ namespace Nyades.ScreencastKeys
             {
                 case EventType.KeyUp:
                     Held.Remove(key);
+                    HeldCommandKeys.Remove(key);
                     break;
                 case EventType.KeyDown:
+                    if (IsCommandKey(key))
+                    {
+                        HeldCommandKeys.Add(key);
+                        break;
+                    }
                     if (key != KeyCode.None && !IsModifier(key) && Held.Add(key))
-                        Show(KeyName(key));
+                        Show(KeyName(key, InputEvent.character, InputEvent.modifiers));
                     break;
                 case EventType.MouseUp:
                     if (InputEvent.button == 1)
@@ -192,7 +200,7 @@ namespace Nyades.ScreencastKeys
         private static void Show(string name, MouseGlyph glyph = MouseGlyph.None)
         {
             bool rightMousePrefix = rightMouseHeld && glyph != MouseGlyph.Right;
-            string modifiers = ModifierPrefix(InputEvent.modifiers);
+            string modifiers = ModifierPrefix(InputEvent.modifiers, Application.platform, HeldCommandKeys.Count > 0);
             string description = (rightMousePrefix ? "Right Mouse + " : "") + modifiers + name;
             double now = EditorApplication.timeSinceStartup;
             double expires = now + DisplaySeconds;
@@ -222,34 +230,81 @@ namespace Nyades.ScreencastKeys
 
         private static bool IsScroll(MouseGlyph glyph) => glyph is MouseGlyph.WheelUp or MouseGlyph.WheelDown;
 
-        private static bool IsModifier(KeyCode key) => key is
+        private static bool IsCommandKey(KeyCode key) => key is
+            KeyCode.LeftCommand or KeyCode.RightCommand or KeyCode.LeftWindows or KeyCode.RightWindows;
+
+        private static bool IsModifier(KeyCode key) => IsCommandKey(key) || key is
             KeyCode.LeftControl or KeyCode.RightControl or KeyCode.LeftShift or KeyCode.RightShift or
-            KeyCode.LeftAlt or KeyCode.RightAlt or KeyCode.LeftCommand or KeyCode.RightCommand or
-            KeyCode.LeftWindows or KeyCode.RightWindows or KeyCode.AltGr;
+            KeyCode.LeftAlt or KeyCode.RightAlt or KeyCode.AltGr;
 
-        private static string KeyName(KeyCode key) => key switch
+        internal static string KeyName(KeyCode key, char character = '\0', EventModifiers modifiers = EventModifiers.None)
         {
-            >= KeyCode.Alpha0 and <= KeyCode.Alpha9 => ((int)key - (int)KeyCode.Alpha0).ToString(),
-            >= KeyCode.Keypad0 and <= KeyCode.Keypad9 => "Numpad " + ((int)key - (int)KeyCode.Keypad0),
-            KeyCode.Return => "Enter",
-            KeyCode.KeypadEnter => "Numpad Enter",
-            KeyCode.Escape => "Esc",
-            KeyCode.LeftArrow => "Left Arrow",
-            KeyCode.RightArrow => "Right Arrow",
-            KeyCode.UpArrow => "Up Arrow",
-            KeyCode.DownArrow => "Down Arrow",
-            KeyCode.PageUp => "Page Up",
-            KeyCode.PageDown => "Page Down",
-            _ => key.ToString()
-        };
+            if (key is >= KeyCode.A and <= KeyCode.Z)
+                return ((char)('A' + (key - KeyCode.A))).ToString();
 
-        private static string ModifierPrefix(EventModifiers modifiers)
+            if (key is >= KeyCode.Alpha0 and <= KeyCode.Alpha9)
+                return ((int)key - (int)KeyCode.Alpha0).ToString();
+
+            if (key is >= KeyCode.Exclaim and <= KeyCode.Tilde)
+            {
+                bool unmodified = (modifiers & (EventModifiers.Control | EventModifiers.Alt | EventModifiers.Shift | EventModifiers.Command)) == 0
+                    && HeldCommandKeys.Count == 0;
+                if (unmodified && IsPrintableSymbol(character))
+                    return character.ToString();
+                return ((char)key).ToString();
+            }
+
+            return key switch
+            {
+                >= KeyCode.Keypad0 and <= KeyCode.Keypad9 => "Numpad " + ((int)key - (int)KeyCode.Keypad0),
+                KeyCode.KeypadPeriod => "Numpad .",
+                KeyCode.KeypadDivide => "Numpad /",
+                KeyCode.KeypadMultiply => "Numpad *",
+                KeyCode.KeypadMinus => "Numpad -",
+                KeyCode.KeypadPlus => "Numpad +",
+                KeyCode.KeypadEquals => "Numpad =",
+                KeyCode.KeypadEnter => "Numpad Enter",
+                KeyCode.Return => "Enter",
+                KeyCode.Escape => "Esc",
+                KeyCode.LeftArrow => "Left Arrow",
+                KeyCode.RightArrow => "Right Arrow",
+                KeyCode.UpArrow => "Up Arrow",
+                KeyCode.DownArrow => "Down Arrow",
+                KeyCode.PageUp => "Page Up",
+                KeyCode.PageDown => "Page Down",
+                KeyCode.CapsLock => "Caps Lock",
+                KeyCode.Numlock => "Num Lock",
+                KeyCode.ScrollLock => "Scroll Lock",
+                KeyCode.Print => "Print Screen",
+                _ => key.ToString()
+            };
+        }
+
+        private static bool IsPrintableSymbol(char ch) =>
+            ch == '¥' || (ch is >= '!' and <= '~' && !char.IsLetterOrDigit(ch));
+
+        internal static string ModifierPrefix(EventModifiers modifiers, RuntimePlatform platform, bool commandKeyHeld = false)
         {
+            bool command = (modifiers & EventModifiers.Command) != 0 || commandKeyHeld;
+            bool control = (modifiers & EventModifiers.Control) != 0;
+            bool alt = (modifiers & EventModifiers.Alt) != 0;
+            bool shift = (modifiers & EventModifiers.Shift) != 0;
+
+            if (platform == RuntimePlatform.OSXEditor)
+            {
+                string mac = "";
+                if (control) mac += "Ctrl + ";
+                if (alt) mac += "Option + ";
+                if (shift) mac += "Shift + ";
+                if (command) mac += "Cmd + ";
+                return mac;
+            }
+
             string prefix = "";
-            if ((modifiers & EventModifiers.Control) != 0) prefix += "Ctrl + ";
-            if ((modifiers & EventModifiers.Alt) != 0) prefix += "Alt + ";
-            if ((modifiers & EventModifiers.Shift) != 0) prefix += "Shift + ";
-            if ((modifiers & EventModifiers.Command) != 0) prefix += "Cmd + ";
+            if (command) prefix += platform == RuntimePlatform.LinuxEditor ? "Super + " : "Win + ";
+            if (control) prefix += "Ctrl + ";
+            if (alt) prefix += "Alt + ";
+            if (shift) prefix += "Shift + ";
             return prefix;
         }
 
