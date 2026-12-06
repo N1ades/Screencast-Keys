@@ -56,8 +56,11 @@ namespace Nyades.ScreencastKeys
             return true;
         }
 
-        private static bool SetEnabled(bool value)
+        internal static bool SetEnabled(bool value)
         {
+            if (enabled == value)
+                return true;
+
             if (BeforeEvent?.FieldType != typeof(Action<EventType, KeyCode>) || InputEvent == null)
             {
                 Debug.LogWarning("Screencast Keys requires the Unity 2022.3 editor event API.");
@@ -84,6 +87,7 @@ namespace Nyades.ScreencastKeys
                 AssemblyReloadEvents.beforeAssemblyReload -= Detach;
                 OnFocusChanged(false);
                 UpdateGameOverlays(false);
+                labelStyle = null;
             }
 
             enabled = value;
@@ -169,6 +173,9 @@ namespace Nyades.ScreencastKeys
                     if (key != KeyCode.None && !IsModifier(key) && Held.Add(key))
                         Show(KeyName(key, InputEvent.character, InputEvent.modifiers));
                     break;
+                case EventType.MouseMove:
+                    rightMouseHeld = false;
+                    break;
                 case EventType.MouseUp:
                     if (InputEvent.button == 1)
                         rightMouseHeld = false;
@@ -217,7 +224,7 @@ namespace Nyades.ScreencastKeys
                 }
             }
 
-            if (History.Count == HistoryLimit)
+            while (History.Count >= HistoryLimit)
                 History.RemoveAt(0);
 
             string caption = glyph == MouseGlyph.None ? modifiers + name : modifiers;

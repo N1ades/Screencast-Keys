@@ -1,7 +1,7 @@
 {
   "name": "dev.nyades.screencast-keys",
   "displayName": "Screencast Keys",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "unity": "2022.3",
   "description": "Show keyboard shortcuts, mouse clicks, and scroll wheel input in the Unity Editor while recording or presenting. Supports Windows, macOS, Linux, and JIS keyboards.",
   "author": {

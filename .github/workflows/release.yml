@@ -38,6 +38,9 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Run packaging tests
+        run: python -m unittest discover -s tests -v
+
       - name: Build VPM and UnityPackage artifacts
         run: python scripts/build_release.py --version "${{ steps.ver.outputs.version }}"
 
